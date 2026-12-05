@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14245a">
+<title>Voilà Billing</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <img src="logo-color.png" alt="" class="top-logo">
+  <div class="top-title">Voilà Billing</div>
+  <div id="syncBadge" class="badge" title="Google Sheet sync"></div>
+</header>
+
+<main>
+  <!-- ============ BILL ============ -->
+  <section id="tab-bill" class="tab active">
+    <input id="itemSearch" class="search" type="search" placeholder="Search items…" autocomplete="off">
+    <div id="itemGrid" class="item-grid"></div>
+    <button id="btnCustom" class="btn ghost full">+ Item not in list</button>
+
+    <h3 class="sec">Current bill</h3>
+    <div id="cart" class="cart"></div>
+
+    <div id="cartFooter" class="card hidden">
+      <div class="row between"><span>Items total (list price)</span><span id="cListTotal"></span></div>
+      <div class="row between"><span>Discount on items</span><span id="cItemDisc"></span></div>
+      <label class="row between">
+        <span>Extra discount on whole bill (₹)</span>
+        <input id="extraDisc" type="number" inputmode="decimal" min="0" step="1" class="num" value="">
+      </label>
+      <div class="row between total-row"><span>TOTAL</span><span id="cTotal"></span></div>
+
+      <div class="label">Paid by</div>
+      <div class="pay-modes" id="payModes">
+        <button type="button" data-pay="Cash">Cash</button>
+        <button type="button" data-pay="UPI">UPI</button>
+        <button type="button" data-pay="Card">Card</button>
+      </div>
+
+      <details class="cust">
+        <summary>Customer name / phone (optional)</summary>
+        <input id="custName" type="text" placeholder="Customer name" maxlength="40">
+        <input id="custPhone" type="tel" placeholder="Customer phone" maxlength="15">
+      </details>
+
+      <div class="row gap">
+        <button id="btnClear" class="btn ghost">Clear</button>
+        <button id="btnSave" class="btn primary grow">Save &amp; Print</button>
+      </div>
+    </div>
+    <p id="emptyCart" class="muted center">Tap an item above to start a bill.</p>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section id="tab-history" class="tab">
+    <div class="row gap">
+      <input id="histDate" type="date" class="grow">
+      <button id="histToday" class="btn ghost">Today</button>
+    </div>
+    <input id="histSearch" class="search" type="search" placeholder="Search bill no. or customer…">
+    <div id="histList" class="list"></div>
+  </section>
+
+  <!-- ============ SUMMARY ============ -->
+  <section id="tab-summary" class="tab">
+    <div class="row gap wrap">
+      <label class="grow">From <input id="sumFrom" type="date"></label>
+      <label class="grow">To <input id="sumTo" type="date"></label>
+    </div>
+    <div class="row gap">
+      <button id="sumToday" class="btn ghost grow">Today</button>
+      <button id="sumAll" class="btn ghost grow">All time</button>
+    </div>
+    <div id="sumBox"></div>
+    <div class="row gap wrap">
+      <button id="sumPrint" class="btn grow">Print summary</button>
+      <button id="sumCsv" class="btn ghost grow">Download bills (CSV)</button>
+      <button id="sumCsvItems" class="btn ghost grow">Download items sold (CSV)</button>
+    </div>
+  </section>
+
+  <!-- ============ ITEMS ============ -->
+  <section id="tab-items" class="tab">
+    <div class="card">
+      <div class="label">Add a new item</div>
+      <input id="newName" type="text" placeholder="Item name (e.g. Christmas Reindeer)" maxlength="60">
+      <div class="row gap">
+        <input id="newPrice" type="number" inputmode="decimal" min="0" step="1" placeholder="Price ₹" class="grow">
+        <button id="btnAddItem" class="btn primary">Add</button>
+      </div>
+    </div>
+    <p class="muted small">Tap an item to change its name or price. Changing a price does not change old bills.</p>
+    <div id="itemsList" class="list"></div>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="tab-settings" class="tab">
+    <div class="card">
+      <div class="label">Shop details (printed on every bill)</div>
+      <label>Shop name<input id="sShopName" type="text" maxlength="32"></label>
+      <label>Tagline<input id="sTagline" type="text" maxlength="32"></label>
+      <label>Phone number<input id="sPhone" type="tel" maxlength="20" placeholder="e.g. 98765 43210"></label>
+      <label>GSTIN (leave empty to hide)<input id="sGstin" type="text" maxlength="15"></label>
+      <label>Instagram link (for the QR code)<input id="sInsta" type="url"></label>
+      <label>Thank-you line<input id="sFooter" type="text" maxlength="32"></label>
+      <label class="check"><input id="sShowLogo" type="checkbox"> Print logo at top</label>
+      <label class="check"><input id="sShowQr" type="checkbox"> Print Instagram QR code</label>
+    </div>
+
+    <div class="card">
+      <div class="label">Printing</div>
+      <label>How to print on this phone
+        <select id="sPrintMode">
+          <option value="text">RawBT – fast (recommended)</option>
+          <option value="image">RawBT – as a picture (use if bills look wrong)</option>
+          <option value="browser">Normal print window (Mac / laptop)</option>
+        </select>
+      </label>
+      <button id="btnTestPrint" class="btn full">Print a test bill</button>
+    </div>
+
+    <div class="card">
+      <div class="label">Bill numbers</div>
+      <label>Letter for this phone (use a different letter on each phone)
+        <input id="sPrefix" type="text" maxlength="3"></label>
+      <label>Next bill number<input id="sNextNo" type="number" min="1" step="1"></label>
+    </div>
+
+    <div class="card">
+      <div class="label">Google Sheet (optional – see the guide)</div>
+      <label>Sheet web-app link<input id="sSheetUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <label>Secret word (same as in the script)<input id="sSheetKey" type="text"></label>
+      <div class="row gap">
+        <button id="btnTestSheet" class="btn ghost grow">Test link</button>
+        <button id="btnSyncNow" class="btn ghost grow">Send bills now</button>
+      </div>
+      <p id="syncInfo" class="muted small"></p>
+    </div>
+
+    <button id="btnSaveSettings" class="btn primary full">Save settings</button>
+
+    <div class="card">
+      <div class="label">Backup</div>
+      <p class="muted small">Download a backup at the end of every day. If the phone is lost or reset, “Restore” brings everything back.</p>
+      <div class="row gap">
+        <button id="btnBackup" class="btn grow">Download backup</button>
+        <button id="btnRestore" class="btn ghost grow">Restore</button>
+      </div>
+      <input id="restoreFile" type="file" accept="application/json,.json" class="hidden">
+    </div>
+    <p class="muted small center" id="versionInfo"></p>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-tab="bill" class="active">🧾<span>Bill</span></button>
+  <button data-tab="history">📋<span>History</span></button>
+  <button data-tab="summary">📊<span>Summary</span></button>
+  <button data-tab="items">🎁<span>Items</span></button>
+  <button data-tab="settings">⚙️<span>Settings</span></button>
+</nav>
+
+<!-- Receipt / bill viewer -->
+<dialog id="dlgReceipt">
+  <div class="dlg-head"><span id="rTitle">Bill</span><button class="x" data-close>✕</button></div>
+  <div class="receipt-wrap"><img id="rImg" alt="Receipt preview"></div>
+  <div class="dlg-actions">
+    <button id="rPrint" class="btn primary">Print</button>
+    <button id="rShare" class="btn ghost">Share (WhatsApp)</button>
+    <button id="rPayMode" class="btn ghost">Change paid-by</button>
+    <button id="rCancel" class="btn danger">Cancel bill</button>
+    <button id="rNew" class="btn">New bill</button>
+  </div>
+</dialog>
+
+<!-- Generic form dialog -->
+<dialog id="dlgForm">
+  <form method="dialog" id="formBody">
+    <div class="dlg-head"><span id="fTitle"></span></div>
+    <div id="fFields"></div>
+    <p id="fError" class="error"></p>
+    <div class="dlg-actions">
+      <button value="ok" id="fOk" class="btn primary">OK</button>
+      <button type="button" id="fBack" class="btn ghost">Back</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<div id="printArea"></div>
+
+<script src="qrcode.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
